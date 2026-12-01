@@ -46,7 +46,7 @@ td.d{font-variant-numeric:tabular-nums}
 <h1>스킨 출시 정렬표</h1>
 <p class="sub">데이터 기준 2026.12.02. 열 제목을 누르거나 정렬 메뉴로 순서를 바꿀 수 있어요.</p>
 <div class="bar">
- <div class="seg" id="tab"><button data-v="c" aria-pressed="true">캐릭터별</button><button data-v="s" aria-pressed="false">스킨별</button></div>
+ <div class="seg" id="tab"><button data-v="c" aria-pressed="true">캐릭터별</button><button data-v="s" aria-pressed="false">스킨별</button><button data-v="t" aria-pressed="false">통계</button></div>
  <div class="seg" id="gen"><button data-v="" aria-pressed="true">전체</button><button data-v="남성" aria-pressed="false">남성</button><button data-v="여성" aria-pressed="false">여성</button></div>
  <select id="sort" aria-label="정렬"></select>
  <select id="grade" aria-label="등급" class="hide"><option value="">등급 전체</option><option>고급</option><option>희귀</option><option>영웅</option></select>
@@ -64,20 +64,28 @@ const C=D.c,S=D.s,MAXD='9999-12-31';
 const t=new Date(),today=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
 const cm={};C.forEach(c=>cm[c.name]=c);
 S.forEach(s=>{const c=cm[s.c];s.g=c.g;s.r=c.n;s.eff=s.d||(s.f?MAXD:'');s.up=s.eff>today||s.eff===''});
-const st={tab:'c',g:'',q:'',inc:true,gr:'',flag:false,sort:{c:['rank',1],s:['date',-1]}};
+const st={tab:'c',g:'',q:'',inc:true,gr:'',flag:false,sort:{c:['rank',1],s:['date',-1],t:['rank',1]}};
 const $=i=>document.getElementById(i);
 const esc=x=>String(x??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const fd=d=>d===MAXD||d===''?'날짜 미정':d.replace(/-/g,'.');
 const gen=g=>`<span class="g ${g==='여성'?'f':'m'}">${g}</span>`;
 const SORTS={c:[['rank',1,'캐릭터 출시순: 오래된순'],['rank',-1,'캐릭터 출시순: 최신순'],['last',1,'마지막 스킨: 빠른순'],['last',-1,'마지막 스킨: 늦은순'],['count',-1,'스킨 많은순'],['count',1,'스킨 적은순'],['heroS',1,'영웅 스킨: 못 받은 지 오래된 순'],['heroS',-1,'영웅 스킨: 최근에 받은 순']],
  s:[['date',-1,'스킨 출시일: 최신순'],['date',1,'스킨 출시일: 오래된순'],['rank',1,'캐릭터 출시순: 오래된순'],['rank',-1,'캐릭터 출시순: 최신순']]};
+SORTS.t=[['rank',1,'캐릭터 출시순: 오래된순'],['hc',-1,'영웅 스킨 많은순'],['hc',1,'영웅 스킨 적은순 (없는 캐릭터 먼저)'],['count',-1,'스킨 많은순'],['avg',1,'평균 출시 주기: 짧은순'],['avg',-1,'평균 출시 주기: 긴순'],['mx',-1,'최장 공백기: 긴순'],['mx',1,'최장 공백기: 짧은순'],['el',-1,'마지막 스킨 이후: 오래된 순'],['el',1,'마지막 스킨 이후: 최근 순']];
 const HEAD={c:[['rank','출시순번'],['name','캐릭터'],['count','스킨 수'],['last','마지막 스킨 출시일'],['sn','마지막 스킨'],['heroS','마지막 영웅 스킨 출시일'],['hn','마지막 영웅 스킨']],
  s:[['date','출시일'],['sname','스킨명'],['rank','캐릭터'],['gr','등급'],['note','비고']]};
-const SORTABLE=new Set(['rank','count','last','date','heroS']);
+HEAD.t=[['rank','출시순번'],['name','캐릭터'],['count','스킨 수'],['hc','영웅 스킨 수'],['avg','평균 출시 주기'],['mx','최장 공백기'],['el','마지막 스킨 이후']];
+const SORTABLE=new Set(['rank','count','last','date','heroS','hc','avg','mx','el']);
 function cmp(a,b,key,dir){const x=a[key],y=b[key],ex=x===''||x==null,ey=y===''||y==null;
  if(ex&&ey)return a.rank-b.rank; if(ex)return 1; if(ey)return -1;
  return x<y?-dir:x>y?dir:a.rank-b.rank||0}
 function rows(){const q=st.q.trim().toLowerCase();
+ if(st.tab==='t'){const ms=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5,T=ms(today);
+  let out=C.map(c=>{const own=S.filter(s=>s.c===c.name&&(st.inc||!s.up)),l=own.filter(s=>s.d).map(s=>s.d).sort(),hc=own.filter(s=>s.gr==='영웅').length,upd=own.filter(s=>s.up&&s.d).map(s=>s.d).sort(),und=own.some(s=>s.up&&!s.d);
+   let mx='',avg='';if(l.length>1){const ds=l.map(ms);mx=0;for(let i=1;i<ds.length;i++)mx=Math.max(mx,ds[i]-ds[i-1]);avg=Math.round((ds[ds.length-1]-ds[0])/(ds.length-1))}
+   const pend=upd.length?'d':und?'u':'';const lastRel=own.filter(s=>s.d&&!s.up).map(s=>s.d).sort().pop();return{rank:c.n,name:c.name,g:c.g,count:own.length,hc,avg,mx,pend,el:pend==='d'?T-ms(upd[0]):pend==='u'?-0.5:lastRel?T-ms(lastRel):''}});
+  out=out.filter(r=>(!st.g||r.g===st.g)&&(!q||r.name.toLowerCase().includes(q)));
+  const[k,d]=st.sort.t;return out.sort((a,b)=>cmp(a,b,k,d));}
  if(st.tab==='c'){let out=C.map(c=>{const l=S.filter(s=>s.c===c.name&&(st.inc||!s.up));let b=null;l.forEach(s=>{if(!b||s.eff>b.eff)b=s});
   const h=l.filter(s=>s.gr==='영웅').reduce((p,s)=>!p||s.eff>p.eff?s:p,null);return{rank:c.n,name:c.name,g:c.g,count:l.length,last:b?b.eff:'',sn:b?b.n:'-',hero:h?h.eff:'',heroS:h?h.eff:'0000-00-00',hn:h?h.n:'없음',all:S.filter(s=>s.c===c.name)}});
   out=out.filter(r=>(!st.g||r.g===st.g)&&(!st.flag||r.all.some(s=>s.f))&&(!q||r.name.toLowerCase().includes(q)||r.all.some(s=>s.n.toLowerCase().includes(q))));
@@ -88,11 +96,12 @@ function rows(){const q=st.q.trim().toLowerCase();
 function draw(){const tab=st.tab,[sk,sd]=st.sort[tab];
  $('sort').innerHTML=SORTS[tab].map(o=>`<option value="${o[0]}:${o[1]}"${o[0]===sk&&o[1]===sd?' selected':''}>${o[2]}</option>`).join('');
  $('grade').classList.toggle('hide',tab!=='s');
+ $('flag').parentNode.classList.toggle('hide',tab==='t');
  $('th').innerHTML='<tr>'+HEAD[tab].map(h=>{const on=h[0]===sk,s=SORTABLE.has(h[0]);
   return`<th${on?` aria-sort="${sd>0?'ascending':'descending'}"`:''}>${s?`<button data-k="${h[0]}">${h[1]}${on?(sd>0?' ▲':' ▼'):''}</button>`:h[1]}</th>`}).join('')+'</tr>';
  const R=rows();
- $('cnt').textContent=tab==='c'?`캐릭터 ${R.length}명, 스킨 ${R.reduce((a,r)=>a+r.count,0)}개`:`스킨 ${R.length}개`;
- $('tb').innerHTML=R.length?R.map(r=>tab==='c'
+ $('cnt').textContent=tab==='t'?`캐릭터 ${R.length}명. “출시 예정 포함”을 끄면 출시된 스킨만 계산해요. 예정 스킨이 있는 캐릭터는 “마지막 스킨 이후”에 출시까지 남은 기간이 나옵니다.`:tab==='c'?`캐릭터 ${R.length}명, 스킨 ${R.reduce((a,r)=>a+r.count,0)}개`:`스킨 ${R.length}개`;
+ $('tb').innerHTML=R.length?R.map(r=>tab==='t'?`<tr><td class="n">${r.rank}</td><td>${esc(r.name)}${gen(r.g)}</td><td class="n">${r.count}</td><td class="n">${r.hc}</td><td class="n">${r.avg===''?'-':r.avg+'일'}</td><td class="n">${r.mx===''?'-':r.mx+'일'}</td><td class="n">${r.pend==='u'?'예정(날짜 미정)':r.pend==='d'?(-r.el)+'일 뒤 출시 예정':r.el===''?'-':r.el+'일'}</td></tr>`:tab==='c'
   ?`<tr><td class="n">${r.rank}</td><td>${esc(r.name)}${gen(r.g)}</td><td class="n">${r.count}</td><td class="d">${r.last?fd(r.last)+(r.last>today?'<span class="tag">예정</span>':''):'-'}</td><td>${esc(r.sn)}</td><td class="d">${r.hero?fd(r.hero)+(r.hero>today?'<span class="tag">예정</span>':''):'없음'}</td><td>${esc(r.hn)}</td></tr>`
   :`<tr><td class="d">${fd(r.date)}${r.up?'<span class="tag">예정</span>':''}</td><td>${esc(r.sname)}</td><td>${esc(r.name)}${gen(r.g)}</td><td>${esc(r.gr)}</td><td class="note">${esc(r.note)}</td></tr>`).join('')
   :`<tr><td colspan="7" class="empty">조건에 맞는 항목이 없어요. 필터를 줄여 보세요.</td></tr>`;}
@@ -104,6 +113,6 @@ $('q').oninput=e=>{st.q=e.target.value;draw()};
 $('inc').onchange=e=>{st.inc=e.target.checked;draw()};
 $('flag').onchange=e=>{st.flag=e.target.checked;draw()};
 $('th').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,[ck,cd]=st.sort[st.tab];
- st.sort[st.tab]=[k,k===ck?-cd:(k==='rank'||k==='last'&&false?1:(k==='count'||k==='date'||k==='last'?-1:1))];draw()});
+ st.sort[st.tab]=[k,k===ck?-cd:(k==='rank'||k==='last'&&false?1:(k==='count'||k==='date'||k==='last'||k==='hc'||k==='mx'||k==='el'?-1:1))];draw()});
 draw();
 </script></body></html>

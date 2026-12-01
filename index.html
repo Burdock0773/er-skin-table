@@ -25,7 +25,7 @@ input[type=search]{width:170px}
 label.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-size:14px}
 .cnt{color:var(--mute);font-size:13px;margin:0 2px 8px}
 .wrap{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:72vh}
-table{border-collapse:collapse;width:100%;min-width:560px}
+table{border-collapse:collapse;width:100%;min-width:820px}
 th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{position:sticky;top:0;background:var(--panel);z-index:1;font-weight:700;font-size:13px;color:var(--mute)}
 th button{all:unset;cursor:pointer;color:inherit;font-weight:700}
@@ -69,17 +69,17 @@ const $=i=>document.getElementById(i);
 const esc=x=>String(x??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const fd=d=>d===MAXD||d===''?'날짜 미정':d.replace(/-/g,'.');
 const gen=g=>`<span class="g ${g==='여성'?'f':'m'}">${g}</span>`;
-const SORTS={c:[['rank',1,'캐릭터 출시순: 오래된순'],['rank',-1,'캐릭터 출시순: 최신순'],['last',1,'마지막 스킨: 빠른순'],['last',-1,'마지막 스킨: 늦은순'],['count',-1,'스킨 많은순'],['count',1,'스킨 적은순']],
+const SORTS={c:[['rank',1,'캐릭터 출시순: 오래된순'],['rank',-1,'캐릭터 출시순: 최신순'],['last',1,'마지막 스킨: 빠른순'],['last',-1,'마지막 스킨: 늦은순'],['count',-1,'스킨 많은순'],['count',1,'스킨 적은순'],['heroS',1,'영웅 스킨: 못 받은 지 오래된 순'],['heroS',-1,'영웅 스킨: 최근에 받은 순']],
  s:[['date',-1,'스킨 출시일: 최신순'],['date',1,'스킨 출시일: 오래된순'],['rank',1,'캐릭터 출시순: 오래된순'],['rank',-1,'캐릭터 출시순: 최신순']]};
-const HEAD={c:[['rank','출시순번'],['name','캐릭터'],['count','스킨 수'],['last','마지막 스킨 출시일'],['sn','마지막 스킨']],
+const HEAD={c:[['rank','출시순번'],['name','캐릭터'],['count','스킨 수'],['last','마지막 스킨 출시일'],['sn','마지막 스킨'],['heroS','마지막 영웅 스킨 출시일'],['hn','마지막 영웅 스킨']],
  s:[['date','출시일'],['sname','스킨명'],['rank','캐릭터'],['gr','등급'],['note','비고']]};
-const SORTABLE=new Set(['rank','count','last','date']);
+const SORTABLE=new Set(['rank','count','last','date','heroS']);
 function cmp(a,b,key,dir){const x=a[key],y=b[key],ex=x===''||x==null,ey=y===''||y==null;
  if(ex&&ey)return a.rank-b.rank; if(ex)return 1; if(ey)return -1;
  return x<y?-dir:x>y?dir:a.rank-b.rank||0}
 function rows(){const q=st.q.trim().toLowerCase();
  if(st.tab==='c'){let out=C.map(c=>{const l=S.filter(s=>s.c===c.name&&(st.inc||!s.up));let b=null;l.forEach(s=>{if(!b||s.eff>b.eff)b=s});
-  return{rank:c.n,name:c.name,g:c.g,count:l.length,last:b?b.eff:'',sn:b?b.n:'-',all:S.filter(s=>s.c===c.name)}});
+  const h=l.filter(s=>s.gr==='영웅').reduce((p,s)=>!p||s.eff>p.eff?s:p,null);return{rank:c.n,name:c.name,g:c.g,count:l.length,last:b?b.eff:'',sn:b?b.n:'-',hero:h?h.eff:'',heroS:h?h.eff:'0000-00-00',hn:h?h.n:'없음',all:S.filter(s=>s.c===c.name)}});
   out=out.filter(r=>(!st.g||r.g===st.g)&&(!st.flag||r.all.some(s=>s.f))&&(!q||r.name.toLowerCase().includes(q)||r.all.some(s=>s.n.toLowerCase().includes(q))));
   const[k,d]=st.sort.c;return out.sort((a,b)=>cmp(a,b,k,d));}
  let out=S.map(s=>({rank:s.r,date:s.eff,name:s.c,g:s.g,sname:s.n,gr:s.gr,note:s.note,up:s.up,f:s.f,undated:!s.d}));
@@ -93,9 +93,9 @@ function draw(){const tab=st.tab,[sk,sd]=st.sort[tab];
  const R=rows();
  $('cnt').textContent=tab==='c'?`캐릭터 ${R.length}명, 스킨 ${R.reduce((a,r)=>a+r.count,0)}개`:`스킨 ${R.length}개`;
  $('tb').innerHTML=R.length?R.map(r=>tab==='c'
-  ?`<tr><td class="n">${r.rank}</td><td>${esc(r.name)}${gen(r.g)}</td><td class="n">${r.count}</td><td class="d">${r.last?fd(r.last)+(r.last>today?'<span class="tag">예정</span>':''):'-'}</td><td>${esc(r.sn)}</td></tr>`
+  ?`<tr><td class="n">${r.rank}</td><td>${esc(r.name)}${gen(r.g)}</td><td class="n">${r.count}</td><td class="d">${r.last?fd(r.last)+(r.last>today?'<span class="tag">예정</span>':''):'-'}</td><td>${esc(r.sn)}</td><td class="d">${r.hero?fd(r.hero)+(r.hero>today?'<span class="tag">예정</span>':''):'없음'}</td><td>${esc(r.hn)}</td></tr>`
   :`<tr><td class="d">${fd(r.date)}${r.up?'<span class="tag">예정</span>':''}</td><td>${esc(r.sname)}</td><td>${esc(r.name)}${gen(r.g)}</td><td>${esc(r.gr)}</td><td class="note">${esc(r.note)}</td></tr>`).join('')
-  :`<tr><td colspan="5" class="empty">조건에 맞는 항목이 없어요. 필터를 줄여 보세요.</td></tr>`;}
+  :`<tr><td colspan="7" class="empty">조건에 맞는 항목이 없어요. 필터를 줄여 보세요.</td></tr>`;}
 function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v);draw()})}
 seg('tab',v=>st.tab=v);seg('gen',v=>st.g=v);
 $('sort').onchange=e=>{const[k,d]=e.target.value.split(':');st.sort[st.tab]=[k,+d];draw()};
